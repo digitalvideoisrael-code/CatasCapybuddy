@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cata's Capybuddy - English Learning Game</title>
+  <style>
+    :root {
+      --bg-sky: #a9e2ff;
+      --bg-sky-2: #eaf8ff;
+      --grass-1: #9be169;
+      --grass-2: #6ec643;
+      --pink: #ff8fb1;
+      --pink-dark: #d95d84;
+      --green: #4cd137;
+      --green-dark: #2ea11c;
+      --yellow: #ffd13b;
+      --yellow-dark: #d49600;
+      --blue: #38a3ff;
+      --blue-dark: #1971c2;
+      --text: #3d2c2e;
+      --card: rgba(255,255,255,0.92);
+      --shadow: 0 10px 25px rgba(45, 70, 90, 0.16);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 82% 16%, #fff7b2 0 42px, rgba(255,247,178,0.25) 43px 78px, transparent 79px),
+        linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-sky-2) 56%, var(--grass-1) 56%, var(--grass-2) 100%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 16px 26px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .top-group { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn, .pill {
+      background: rgba(255,255,255,0.94);
+      border: 3px solid #fff;
+      border-radius: 999px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: translateY(2px); }
+
+    .pill {
+      padding: 6px 14px;
+      gap: 6px;
+      font-size: 16px;
+    }
+
+    /* Header Title */
+    .title-wrap {
+      text-align: center;
+      margin: 4px 0 8px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(28px, 6vw, 48px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #ff6f9c;
+      text-shadow:
+        -2px -2px 0 #fff, 2px -2px 0 #fff,
+        -2px  2px 0 #fff, 2px  2px 0 #fff,
+        0 5px 0 #d95d84;
+    }
+
+    .game-subtitle {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 16px;
+      background: rgba(255,255,255,0.9);
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: clamp(13px, 2.8vw, 17px);
+      color: #6b4e52;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.06);
+    }
+
+    /* Screens */
+    .screen { display: none; flex: 1; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* Home Layout */
+    .home-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: 14px;
+      padding: 6px 0;
+    }
+
+    @media (min-width: 720px) {
+      .home-grid {
+        grid-template-columns: 1.05fr 1fr;
+      }
+      .mascot-stage { order: 2; }
+      .menu-actions { order: 1; }
+    }
+
+    /* Mascot Stage (Sprite 3x2 + Fallback SVG) */
+    .mascot-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .sprite-viewport {
+      width: 220px;
+      height: 220px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: floaty 2.8s ease-in-out infinite;
+    }
+
+    .sprite-sheet-box {
+      width: 100%;
+      height: 100%;
+      background-repeat: no-repeat;
+      background-size: 300% 200%;
+      background-position: 0% 0%;
+      display: none;
+      filter: drop-shadow(0 10px 10px rgba(0,0,0,0.14));
+    }
+
+    .sprite-sheet-box.debug {
+      outline: 3px dashed #ff00aa;
+      background-color: rgba(255, 0, 170, 0.08);
+    }
+
+    .debug-badge {
+      display: none;
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #222;
+      color: #fff;
+    }
+    .debug-badge.show { display: inline-block; }
+
+    .svg-fallback {
+      width: 200px;
+      height: 200px;
+      filter: drop-shadow(0 10px 10px rgba(0,0,0,0.12));
+    }
+
+    .quick-sprite-btn {
+      margin-top: 8px;
+      background: rgba(255,255,255,0.92);
+      border: 2px solid var(--pink);
+      color: var(--pink-dark);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.08);
+    }
+    .quick-sprite-btn:active { transform: translateY(2px); }
+
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes cheerJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-18px) scale(1.06); }
+    }
+    .cheering { animation: cheerJump 0.55s ease-in-out 2 !important; }
+
+    /* Chunky Buttons */
+    .menu-actions {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .big-btn {
+      width: 100%;
+      border: 4px solid #fff;
+      border-radius: 26px;
+      padding: 15px 22px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.2);
+      transition: transform 0.08s ease;
+    }
+    .big-btn::before {
+      content: "";
+      position: absolute;
+      top: 4px; left: 10px; right: 10px; height: 38%;
+      background: rgba(255,255,255,0.32);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .big-btn:active { transform: translateY(4px); }
+
+    .btn-play { background: linear-gradient(180deg, #69e94e, var(--green)); box-shadow: 0 6px 0 var(--green-dark), 0 12px 18px rgba(0,0,0,0.14); }
+    .btn-levels { background: linear-gradient(180deg, #ffe066, var(--yellow)); box-shadow: 0 6px 0 var(--yellow-dark), 0 12px 18px rgba(0,0,0,0.14); }
+    .btn-speak { background: linear-gradient(180deg, #66bdff, var(--blue)); box-shadow: 0 6px 0 var(--blue-dark), 0 12px 18px rgba(0,0,0,0.14); }
+    .btn-pink { background: linear-gradient(180deg, #ffa8c5, var(--pink)); box-shadow: 0 6px 0 var(--pink-dark), 0 12px 18px rgba(0,0,0,0.14); }
+
+    /* Cards / Panels */
+    .panel {
+      background: var(--card);
+      border: 4px solid #fff;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin: 8px auto;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .back-btn {
+      background: #f1f3f5;
+      border: 2px solid #dee2e6;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .level-card {
+      background: #fff;
+      border: 3px solid #ffe3ec;
+      border-radius: 22px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #f3d0db;
+    }
+    .level-card:active { transform: translateY(3px); }
+    .level-card.locked { opacity: 0.55; cursor: not-allowed; }
+    .level-emoji { font-size: 38px; display: block; margin-bottom: 4px; }
+    .level-name { font-weight: 900; font-size: 16px; }
+    .level-stars { font-size: 14px; margin-top: 4px; color: #f59f00; font-weight: 800; }
+
+    /* Quiz / Lesson */
+    .word-prompt {
+      text-align: center;
+      padding: 10px;
+    }
+    .prompt-word {
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 900;
+      color: #2b8a3e;
+      margin: 6px 0;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .opt-btn {
+      background: #fff;
+      border: 3px solid #d0ebff;
+      border-radius: 20px;
+      padding: 14px 10px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #a5d8ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .opt-btn .opt-emoji { font-size: 34px; }
+    .opt-btn.correct { background: #d3f9d8; border-color: #40c057; box-shadow: 0 4px 0 #2b8a3e; }
+    .opt-btn.wrong { background: #ffe3e3; border-color: #fa5252; box-shadow: 0 4px 0 #c92a2a; }
+
+    .feedback {
+      text-align: center;
+      font-weight: 900;
+      font-size: 18px;
+      min-height: 28px;
+      margin-top: 10px;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 26px;
+      border: 4px solid #ffe3ec;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 22px; }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px dashed #e9ecef;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .small-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #e7f5ff;
+      color: #1864ab;
+    }
+    .small-btn.danger { background: #ffe3e3; color: #c92a2a; }
+    .small-btn.pink { background: #fff0f6; color: #c2255c; }
+    .status-note {
+      font-size: 12px;
+      color: #666;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .hidden-input { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="top-group">
+        <div class="icon-btn" title="Capybuddy">🐾</div>
+        <button class="icon-btn" id="btnOpenSettings" title="Settings">⚙️</button>
+        <button class="icon-btn" id="btnToggleSound" title="Sound">🔊</button>
+      </div>
+      <div class="top-group">
+        <div class="pill">⭐ <span id="hudStars">0</span></div>
+        <div class="pill">🔥 <span id="hudStreak">1</span></div>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div class="title-wrap">
+      <h1 class="game-title">Cata's Capybuddy</h1>
+      <div class="game-subtitle">✨ English Learning Game ✨</div>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <section class="screen active" id="screenHome">
+      <div class="home-grid">
+        <div class="mascot-stage">
+          <div class="sprite-viewport" id="mascotViewport">
+            <div class="sprite-sheet-box" id="spriteBoxHome"></div>
+            <svg class="svg-fallback" id="svgFallbackHome" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="100" cy="182" rx="52" ry="10" fill="rgba(0,0,0,0.12)"/>
+              <circle cx="64" cy="48" r="16" fill="#ff9eb8" stroke="#6b3b47" stroke-width="5"/>
+              <circle cx="136" cy="48" r="16" fill="#ff9eb8" stroke="#6b3b47" stroke-width="5"/>
+              <ellipse cx="100" cy="126" rx="56" ry="52" fill="#ff9eb8" stroke="#6b3b47" stroke-width="5"/>
+              <ellipse cx="100" cy="134" rx="34" ry="30" fill="#ffd1dc"/>
+              <circle cx="100" cy="82" r="46" fill="#ff9eb8" stroke="#6b3b47" stroke-width="5"/>
+              <ellipse cx="100" cy="96" rx="22" ry="15" fill="#d98c9d" stroke="#6b3b47" stroke-width="4"/>
+              <circle cx="92" cy="93" r="3" fill="#4a252d"/>
+              <circle cx="108" cy="93" r="3" fill="#4a252d"/>
+              <path d="M92 103 Q100 109 108 103" fill="none" stroke="#4a252d" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="80" cy="75" r="11" fill="none" stroke="#6b3b47" stroke-width="3.5"/>
+              <circle cx="120" cy="75" r="11" fill="none" stroke="#6b3b47" stroke-width="3.5"/>
+              <line x1="91" y1="75" x2="109" y2="75" stroke="#6b3b47" stroke-width="3.5"/>
+              <circle cx="80" cy="75" r="4.5" fill="#2d1b1e"/>
+              <circle cx="120" cy="75" r="4.5" fill="#2d1b1e"/>
+              <path d="M84 126 L100 132 L116 126 L116 140 L100 134 L84 140 Z" fill="#66bdff" stroke="#1971c2" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="debug-badge" id="debugBadge">Frame 0: idle</div>
+          <button class="quick-sprite-btn" id="btnQuickPickSprite">🖼️ Escolher PNG da Capivarinha</button>
+        </div>
+
+        <div class="menu-actions">
+          <button class="big-btn btn-play" id="btnPlay">▶ PLAY</button>
+          <button class="big-btn btn-levels" id="btnLevels">⭐ LEVELS</button>
+          <button class="big-btn btn-speak" id="btnSpeak">🎤 SPEAK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVELS SCREEN -->
+    <section class="screen" id="screenLevels">
+      <div class="panel">
+        <div class="panel-head">
+          <button class="back-btn" data-go="screenHome">⬅ Menu</button>
+          <h2 style="margin:0;">Choose a Level</h2>
+          <span></span>
+        </div>
+        <div class="levels-grid" id="levelsGrid"></div>
+      </div>
+    </section>
+
+    <!-- LESSON SCREEN -->
+    <section class="screen" id="screenLesson">
+      <div class="panel">
+        <div class="panel-head">
+          <button class="back-btn" data-go="screenLevels">⬅ Levels</button>
+          <div style="font-weight:900;" id="lessonHeader">Animals • 1/4</div>
+          <button class="small-btn" id="btnRepeatWord">🔊 Listen</button>
+        </div>
+        <div class="word-prompt">
+          <div style="font-weight:800;color:#666;">Tap the right picture for:</div>
+          <div class="prompt-word" id="promptWord">Cat</div>
+        </div>
+        <div class="options-grid" id="optionsGrid"></div>
+        <div class="feedback" id="lessonFeedback"></div>
+      </div>
+    </section>
+
+    <!-- SPEAK SCREEN -->
+    <section class="screen" id="screenSpeak">
+      <div class="panel" style="text-align:center;">
+        <div class="panel-head">
+          <button class="back-btn" data-go="screenHome">⬅ Menu</button>
+          <h2 style="margin:0;">Speak with Capybuddy</h2>
+          <span></span>
+        </div>
+        <div style="font-size:64px;margin:6px 0;" id="speakEmoji">🐶</div>
+        <div class="prompt-word" id="speakWord">Dog</div>
+        <p style="font-weight:700;color:#555;margin:4px 0 14px;">Press the microphone and say the word in English!</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="big-btn btn-speak" style="max-width:220px;font-size:18px;" id="btnListenWord">🔊 Hear</button>
+          <button class="big-btn btn-pink" style="max-width:220px;font-size:18px;" id="btnStartMic">🎤 Speak</button>
+        </div>
+        <div class="feedback" id="speakFeedback"></div>
+        <div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="small-btn" id="btnISaidIt">✅ I said it!</button>
+          <button class="small-btn pink" id="btnNextSpeak">Next Word ➡</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="inputSpriteFile" accept="image/png,image/webp,image/*" class="hidden-input" />
+  <input type="file" id="inputImportJson" accept="application/json,.json" class="hidden-input" />
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modalSettings">
+    <div class="modal">
+      <h2>⚙️ Settings & Backup</h2>
+
+      <div class="setting-row">
+        <span>Sound & Voice</span>
+        <button class="small-btn" id="btnModalSound">ON</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Sprite PNG (3x2)</span>
+        <button class="small-btn pink" id="btnPickSpriteModal">Escolher PNG</button>
+      </div>
+      <div class="status-note" id="spriteStatusText">Tentando ./assets/capybuddy_sprites_3x2.png (fallback SVG ativo).</div>
+
+      <div class="setting-row">
+        <span>Debug de Frame</span>
+        <button class="small-btn" id="btnToggleDebug">OFF</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Export Save (JSON)</span>
+        <button class="small-btn" id="btnExportJson">Exportar</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Import Save (JSON)</span>
+        <button class="small-btn" id="btnImportJson">Importar</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Reset Progress</span>
+        <button class="small-btn danger" id="btnResetProgress">Resetar</button>
+      </div>
+
+      <div style="text-align:right;margin-top:14px;">
+        <button class="small-btn pink" id="btnCloseSettings">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = "capybuddy_save_v1";
+
+    const GAME_DATA = {
+      animals: {
+        title: "Animals",
+        emoji: "🐾",
+        items: [
+          { en: "Cat", pt: "Gato", emoji: "🐱" },
+          { en: "Dog", pt: "Cachorro", emoji: "🐶" },
+          { en: "Bird", pt: "Pássaro", emoji: "🐦" },
+          { en: "Duck", pt: "Pato", emoji: "🦆" }
+        ]
+      },
+      colors: {
+        title: "Colors",
+        emoji: "🎨",
+        items: [
+          { en: "Red", pt: "Vermelho", emoji: "🔴" },
+          { en: "Blue", pt: "Azul", emoji: "🔵" },
+          { en: "Yellow", pt: "Amarelo", emoji: "🟡" },
+          { en: "Green", pt: "Verde", emoji: "🟢" }
+        ]
+      },
+      numbers: {
+        title: "Numbers",
+        emoji: "🔢",
+        items: [
+          { en: "One", pt: "Um", emoji: "1️⃣" },
+          { en: "Two", pt: "Dois", emoji: "2️⃣" },
+          { en: "Three", pt: "Três", emoji: "3️⃣" },
+          { en: "Four", pt: "Quatro", emoji: "4️⃣" }
+        ]
+      },
+      nature: {
+        title: "Nature",
+        emoji: "🌳",
+        items: [
+          { en: "Sun", pt: "Sol", emoji: "☀️" },
+          { en: "Tree", pt: "Árvore", emoji: "🌳" },
+          { en: "Flower", pt: "Flor", emoji: "🌸" },
+          { en: "Star", pt: "Estrela", emoji: "⭐" }
+        ]
+      }
+    };
+
+    const defaultSave = () => ({
+      schema: SAVE_KEY,
+      app: "Cata's Capybuddy - English Learning Game",
+      version: "0.2",
+      player: {
+        name: "Cata",
+        stars: 0,
+        streak: 1,
+        lastPlayed: new Date().toISOString().slice(0, 10),
+        unlockedLevels: ["animals"]
+      },
+      progress: {
+        animals: { completed: false, stars: 0, bestScore: 0 },
+        colors: { completed: false, stars: 0, bestScore: 0 },
+        numbers: { completed: false, stars: 0, bestScore: 0 },
+        nature: { completed: false, stars: 0, bestScore: 0 }
+      },
+      settings: {
+        soundEnabled: true,
+        speechRate: 0.9,
+        spriteDebug: false,
+        spriteSheetPath: "./assets/capybuddy_sprites_3x2.png"
+      }
+    });
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return defaultSave();
+        const parsed = JSON.parse(raw);
+        return { ...defaultSave(), ...parsed };
+      } catch {
+        return defaultSave();
+      }
+    }
+
+    let state = loadSave();
+    function persist() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      renderHud();
+    }
+
+    // Audio / Speech
+    function chime(good = true) {
+      if (!state.settings.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.type = "sine";
+        o.frequency.setValueAtTime(good ? 587 : 260, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(good ? 880 : 180, ctx.currentTime + 0.16);
+        g.gain.setValueAtTime(0.14, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        o.start(); o.stop(ctx.currentTime + 0.26);
+      } catch {}
+    }
+
+    function speakText(text) {
+      if (!state.settings.soundEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = state.settings.speechRate || 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+    // Sprite 3x2 Animator
+    const SPRITE_FRAMES = [
+      { name: "idle", x: "0%", y: "0%" },
+      { name: "blink", x: "50%", y: "0%" },
+      { name: "wave", x: "100%", y: "0%" },
+      { name: "speak", x: "0%", y: "100%" },
+      { name: "cheer", x: "50%", y: "100%" },
+      { name: "thumbs", x: "100%", y: "100%" }
+    ];
+    let spriteLoaded = false;
+    let currentFrame = 0;
+    const spriteBox = document.getElementById("spriteBoxHome");
+    const svgFallback = document.getElementById("svgFallbackHome");
+    const debugBadge = document.getElementById("debugBadge");
+    const spriteStatusText = document.getElementById("spriteStatusText");
+
+    function setSpriteFrame(index) {
+      currentFrame = index % SPRITE_FRAMES.length;
+      const f = SPRITE_FRAMES[currentFrame];
+      spriteBox.style.backgroundPosition = `${f.x} ${f.y}`;
+      debugBadge.textContent = `Frame ${currentFrame}: ${f.name}`;
+    }
+
+    function applySpriteUrl(url, label) {
+      spriteBox.style.backgroundImage = `url("${url}")`;
+      spriteBox.style.display = "block";
+      svgFallback.style.display = "none";
+      spriteLoaded = true;
+      spriteStatusText.textContent = `Sprite ativa: ${label}`;
+      setSpriteFrame(0);
+    }
+
+    function tryAutoLoadSprite() {
+      const candidates = [
+        "./assets/capybuddy_sprites_3x2.png",
+        "assets/capybuddy_sprites_3x2.png"
+      ];
+      let idx = 0;
+      function attempt() {
+        if (idx >= candidates.length) {
+          spriteStatusText.textContent = "Bloqueio de arquivo local (file://) ou imagem não encontrada. Use o botão 'Escolher PNG'.";
+          return;
+        }
+        const path = candidates[idx++];
+        const img = new Image();
+        img.onload = () => applySpriteUrl(path, path);
+        img.onerror = attempt;
+        img.src = path;
+      }
+      attempt();
+    }
+
+    setInterval(() => {
+      if (!spriteLoaded) return;
+      if (state.settings.spriteDebug) {
+        setSpriteFrame((currentFrame + 1) % SPRITE_FRAMES.length);
+      } else {
+        const seq = [0, 1, 2, 0, 5];
+        const next = seq[Math.floor(Date.now() / 1600) % seq.length];
+        setSpriteFrame(next);
+      }
+    }, 900);
+
+    function triggerCheer() {
+      const vp = document.getElementById("mascotViewport");
+      vp.classList.remove("cheering");
+      void vp.offsetWidth;
+      vp.classList.add("cheering");
+      if (spriteLoaded) setSpriteFrame(4);
+    }
+
+    // Navigation & HUD
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function renderHud() {
+      document.getElementById("hudStars").textContent = state.player.stars;
+      document.getElementById("hudStreak").textContent = state.player.streak;
+      const on = state.settings.soundEnabled;
+      document.getElementById("btnToggleSound").textContent = on ? "🔊" : "🔇";
+      document.getElementById("btnModalSound").textContent = on ? "ON" : "OFF";
+      const dbg = state.settings.spriteDebug;
+      document.getElementById("btnToggleDebug").textContent = dbg ? "ON" : "OFF";
+      spriteBox.classList.toggle("debug", dbg);
+      debugBadge.classList.toggle("show", dbg);
+    }
+
+    function renderLevels() {
+      const grid = document.getElementById("levelsGrid");
+      grid.innerHTML = "";
+      Object.keys(GAME_DATA).forEach(key => {
+        const lvl = GAME_DATA[key];
+        const unlocked = state.player.unlockedLevels.includes(key);
+        const stars = state.progress[key]?.stars || 0;
+        const card = document.createElement("div");
+        card.className = "level-card" + (unlocked ? "" : " locked");
+        card.innerHTML = `
+          <span class="level-emoji">${unlocked ? lvl.emoji : "🔒"}</span>
+          <div class="level-name">${lvl.title}</div>
+          <div class="level-stars">${"⭐".repeat(Math.min(3, stars)) || "Play!"}</div>
+        `;
+        if (unlocked) card.onclick = () => startLesson(key);
+        grid.appendChild(card);
+      });
+    }
+
+    // Lesson Logic
+    let activeLevel = "animals";
+    let lessonIdx = 0;
+    let lessonScore = 0;
+
+    function startLesson(key) {
+      activeLevel = key;
+      lessonIdx = 0;
+      lessonScore = 0;
+      showScreen("screenLesson");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const lvl = GAME_DATA[activeLevel];
+      const item = lvl.items[lessonIdx];
+      document.getElementById("lessonHeader").textContent = `${lvl.title} • ${lessonIdx + 1}/${lvl.items.length}`;
+      document.getElementById("promptWord").textContent = item.en;
+      document.getElementById("lessonFeedback").textContent = "";
+      speakText(item.en);
+
+      const pool = lvl.items.filter(i => i.en !== item.en);
+      const opts = [item, ...pool.slice(0, 3)].sort(() => Math.random() - 0.5);
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+      opts.forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "opt-btn";
+        b.innerHTML = `<span class="opt-emoji">${opt.emoji}</span><span>${opt.pt}</span>`;
+        b.onclick = () => {
+          if (opt.en === item.en) {
+            b.classList.add("correct");
+            chime(true);
+            lessonScore++;
+            state.player.stars++;
+            document.getElementById("lessonFeedback").textContent = "Yay! Great job! 🎉";
+            setTimeout(() => {
+              lessonIdx++;
+              if (lessonIdx < lvl.items.length) {
+                renderQuestion();
+              } else {
+                const keys = Object.keys(GAME_DATA);
+                const nextKey = keys[keys.indexOf(activeLevel) + 1];
+                state.progress[activeLevel].completed = true;
+                state.progress[activeLevel].stars = Math.max(state.progress[activeLevel].stars, 3);
+                state.progress[activeLevel].bestScore = Math.max(state.progress[activeLevel].bestScore, lessonScore);
+                if (nextKey && !state.player.unlockedLevels.includes(nextKey)) {
+                  state.player.unlockedLevels.push(nextKey);
+                }
+                persist();
+                renderLevels();
+                showScreen("screenLevels");
+              }
+            }, 650);
+          } else {
+            b.classList.add("wrong");
+            chime(false);
+            document.getElementById("lessonFeedback").textContent = "Try again! 💪";
+          }
+        };
+        grid.appendChild(b);
+      });
+    }
+
+    // Speak Logic
+    const allWords = Object.values(GAME_DATA).flatMap(l => l.items);
+    let speakIdx = 0;
+    function renderSpeak() {
+      const w = allWords[speakIdx % allWords.length];
+      document.getElementById("speakEmoji").textContent = w.emoji;
+      document.getElementById("speakWord").textContent = w.en;
+      document.getElementById("speakFeedback").textContent = "";
+    }
+
+    // Wire Events
+    document.querySelectorAll("[data-go]").forEach(b => {
+      b.onclick = () => showScreen(b.dataset.go);
+    });
+    document.getElementById("btnPlay").onclick = () => { triggerCheer(); startLesson("animals"); };
+    document.getElementById("btnLevels").onclick = () => { renderLevels(); showScreen("screenLevels"); };
+    document.getElementById("btnSpeak").onclick = () => { renderSpeak(); showScreen("screenSpeak"); };
+    document.getElementById("btnRepeatWord").onclick = () => speakText(GAME_DATA[activeLevel].items[lessonIdx].en);
+    document.getElementById("btnListenWord").onclick = () => speakText(allWords[speakIdx % allWords.length].en);
+    document.getElementById("btnNextSpeak").onclick = () => { speakIdx++; renderSpeak(); };
+    document.getElementById("btnISaidIt").onclick = () => {
+      chime(true);
+      state.player.stars++;
+      persist();
+      document.getElementById("speakFeedback").textContent = "Awesome speaking! ⭐ +1";
+    };
+    document.getElementById("btnStartMic").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const fb = document.getElementById("speakFeedback");
+      if (!SR) {
+        fb.textContent = "Microfone indisponível neste modo. Toque em 'I said it!'";
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "en-US";
+      fb.textContent = "Listening... 🎤";
+      rec.onresult = e => {
+        const heard = e.results[0][0].transcript.toLowerCase();
+        const target = allWords[speakIdx % allWords.length].en.toLowerCase();
+        if (heard.includes(target)) {
+          chime(true); state.player.stars++; persist();
+          fb.textContent = `You said "${heard}"! Perfect! ⭐`;
+        } else {
+          chime(false);
+          fb.textContent = `I heard "${heard}". Try "${target}"!`;
+        }
+      };
+      rec.onerror = () => { fb.textContent = "Não consegui ouvir. Tente de novo ou use 'I said it!'"; };
+      rec.start();
+    };
+
+    // Settings Modal
+    const modal = document.getElementById("modalSettings");
+    document.getElementById("btnOpenSettings").onclick = () => modal.classList.add("open");
+    document.getElementById("btnCloseSettings").onclick = () => modal.classList.remove("open");
+    document.getElementById("btnToggleSound").onclick = () => { state.settings.soundEnabled = !state.settings.soundEnabled; persist(); };
+    document.getElementById("btnModalSound").onclick = () => { state.settings.soundEnabled = !state.settings.soundEnabled; persist(); };
+    document.getElementById("btnToggleDebug").onclick = () => { state.settings.spriteDebug = !state.settings.spriteDebug; persist(); };
+
+    // Sprite File Picker (Both Home quick button & Settings modal)
+    const inputSpriteFile = document.getElementById("inputSpriteFile");
+    document.getElementById("btnQuickPickSprite").onclick = () => inputSpriteFile.click();
+    document.getElementById("btnPickSpriteModal").onclick = () => inputSpriteFile.click();
+    inputSpriteFile.onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      applySpriteUrl(url, file.name);
+      triggerCheer();
+    };
+
+    // Export / Import / Reset JSON
+    document.getElementById("btnExportJson").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "capybuddy-backup.json";
+      a.click();
+    };
+    const inputImportJson = document.getElementById("inputImportJson");
+    document.getElementById("btnImportJson").onclick = () => inputImportJson.click();
+    inputImportJson.onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = { ...defaultSave(), ...JSON.parse(reader.result) };
+          persist();
+          renderLevels();
+          alert("Backup importado com sucesso!");
+        } catch {
+          alert("Arquivo JSON inválido.");
+        }
+      };
+      reader.readAsText(file);
+    };
+    document.getElementById("btnResetProgress").onclick = () => {
+      if (confirm("Resetar todo o progresso da Cata?")) {
+        state = defaultSave();
+        persist();
+        renderLevels();
+      }
+    };
+
+    renderHud();
+    renderLevels();
+    tryAutoLoadSprite();
+  </script>
+</body>
+</html>
